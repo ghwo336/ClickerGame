@@ -1,0 +1,41 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clicker-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./server/.env
+    environment:
+      PORT: 3001
+      APP_ORIGIN: http://localhost:3010
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/hash_factory
+      DATABASE_SSL: "false"
+    ports:
+      - "3010:3001"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: clicker-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hash_factory
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hash_factory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    volumes:
+      - clicker-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  clicker-postgres-data:
